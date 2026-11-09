@@ -1,0 +1,8 @@
+allowBuilds:
+  electron: true
+  esbuild: true
+
+# electron-builder 26.18.0 的代码用了 @electron/get 5.x 才有的 ElectronDownloadCacheMode，
+# 却只声明依赖 ^3.0.0（上游打包缺陷），不覆盖的话打包会在下载图标工具时崩溃。
+overrides:
+  "@electron/get": 5.1.0

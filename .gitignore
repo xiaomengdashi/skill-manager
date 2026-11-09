@@ -1,0 +1,14 @@
+node_modules/
+*.log
+.DS_Store
+
+.codegraph/
+
+# 项目文档仅保留本机，不纳入 Git。
+/docs/
+
+# 构建与测试产物
+/out/
+/release/
+/test-results/
+/playwright-report/

@@ -1,0 +1,82 @@
+@import "@fontsource-variable/instrument-sans/wght.css";
+@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "@fontsource-variable/source-serif-4/opsz-italic.css";
+
+/*
+ * 设计令牌。一套偏冷的纸色中性色 + 唯一的强调色（钴蓝）；荧光黄只用于搜索命中。
+ * 深浅色跟随 prefers-color-scheme，主进程用 nativeTheme.themeSource 决定它的取值。
+ */
+:root {
+  color-scheme: light dark;
+
+  --font-ui: "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  --font-read: "Source Serif 4 Variable", "Source Serif 4", "PingFang SC", "Microsoft YaHei UI", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --paper: #f1f3f2;
+  --sheet: #fbfcfb;
+  --sheet-2: #f5f7f6;
+  --ink: #15201c;
+  --ink-2: #4f5d57;
+  --ink-3: #85918b;
+  --rule: #dbe1de;
+  --rule-2: #e8ecea;
+  --hover: rgb(21 32 28 / 0.045);
+  --press: rgb(21 32 28 / 0.08);
+
+  --accent: #2447d8;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6ebfc;
+  --accent-line: #b9c6f5;
+  --hit: #f3d35b;
+  --warn: #8f5500;
+  --warn-soft: #fbf0d9;
+  --danger: #b8342b;
+  --danger-soft: #fbe6e3;
+  --ok: #1b7a52;
+  --ok-soft: #e0f3ea;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --shadow-pop: 0 12px 32px rgb(15 25 22 / 0.16), 0 2px 8px rgb(15 25 22 / 0.08);
+  --sidebar-w: 236px;
+
+  /* Agent 徽标：同一明度与彩度、不同色相，亮暗两套 */
+  --tile-bg-l: 0.93;
+  --tile-bg-c: 0.045;
+  --tile-fg-l: 0.42;
+  --tile-fg-c: 0.12;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121817;
+    --sheet: #1a2220;
+    --sheet-2: #161d1b;
+    --ink: #e4ebe8;
+    --ink-2: #a3b0aa;
+    --ink-3: #6f7c76;
+    --rule: #2b3633;
+    --rule-2: #222c29;
+    --hover: rgb(228 235 232 / 0.06);
+    --press: rgb(228 235 232 / 0.1);
+
+    --accent: #8ca3ff;
+    --accent-ink: #0c1230;
+    --accent-soft: #1f2a52;
+    --accent-line: #3a4a86;
+    --hit: #a98a14;
+    --warn: #e0a64a;
+    --warn-soft: #33290f;
+    --danger: #ff8a7d;
+    --danger-soft: #3a1c19;
+    --ok: #5fcf9a;
+    --ok-soft: #14301f;
+
+    --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.3);
+    --tile-bg-l: 0.3;
+    --tile-bg-c: 0.06;
+    --tile-fg-l: 0.84;
+    --tile-fg-c: 0.1;
+  }
+}
