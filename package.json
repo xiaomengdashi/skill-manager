@@ -1,7 +1,7 @@
 {
   "name": "agent-skills-manager",
   "productName": "Agent Skills Manager",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Agent Skills Manager — 统一浏览、整理、安装与更新各 AI Agent 的 Skills · A desktop manager for Agent Skills",
   "author": "Agent Skills Manager",

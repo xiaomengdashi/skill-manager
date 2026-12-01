@@ -196,66 +196,6 @@ export interface InstalledAt {
   root: string;
 }
 
-// ── 链接到 Agent ────────────────────────────────────────────────────────────
-
-/** 某个 Agent 不能接收（或撤销）链接的原因。 */
-export type LinkBlock =
-  /** Agent 的目录不存在，多半没装；管理器不替它创建。 */
-  | "notInstalled"
-  /** 它的技能目录就是公共 Agent 的目录，或包含、位于其中：链接会指向自己。 */
-  | "sameFolder"
-  /** 那里已经有一个同名的真实技能（文件夹或文件）。不覆盖。 */
-  | "occupied"
-  /** 那里已经有一个同名链接，但指向别处。不覆盖。 */
-  | "foreignLink"
-  /** 技能目录不是文件夹，或技能名放不进去。 */
-  | "unusable"
-  /** 请求里的 Agent 不是可以链接的 Agent。 */
-  | "unknownAgent";
-
-export interface SkillLinksInput {
-  /** 公共 Agent 里的技能名。 */
-  name: string;
-}
-/** 一个 Agent 作为链接目标的现状。 */
-export interface LinkTarget {
-  /** Agent 来源的 key，写入时按它定位。 */
-  agent: string;
-  label: string;
-  localeKey?: string;
-  /** 它的技能目录。 */
-  path: string;
-  /** 链接会放在这里：<技能目录>/<技能名>。 */
-  linkPath: string;
-  /** available：可以新建链接；linked：已经链接到这个技能；blocked：现在不能链接，原因见 reason。 */
-  state: "available" | "linked" | "blocked";
-  reason?: LinkBlock;
-}
-export interface SkillLinks {
-  name: string;
-  targets: LinkTarget[];
-}
-export interface SetLinksInput {
-  name: string;
-  /** 要新建链接的 Agent。 */
-  link?: string[];
-  /** 要撤销链接的 Agent；只会删除指向这个技能的链接。 */
-  unlink?: string[];
-}
-/** 对一个 Agent 的处理结果；一个 Agent 出问题不影响其它 Agent。 */
-export interface LinkOutcome {
-  agent: string;
-  action: "link" | "unlink";
-  /** done：已按要求改好；unchanged：本来就是这个状态；blocked：不能做，见 reason；failed：写盘出错，见 error。 */
-  status: "done" | "unchanged" | "blocked" | "failed";
-  reason?: LinkBlock;
-  error?: string;
-}
-export interface SetLinksResult {
-  name: string;
-  results: LinkOutcome[];
-}
-
 /** 界面偏好，由主进程保存在 userData/settings.json。 */
 export interface Settings {
   language: "system" | "zh" | "en";
@@ -294,9 +234,6 @@ export interface IpcContract {
   "skills.create": Call<CreateSkillInput, CreatedSkill>;
   "skills.import": Call<ImportSkillInput, ImportResult>;
   "skills.trash": Call<SkillTarget, Ack>;
-  // 把公共 Agent 里的技能用软链接放进别的 Agent
-  "skills.links": Call<SkillLinksInput, SkillLinks>;
-  "skills.setLinks": Call<SetLinksInput, SetLinksResult>;
   // 回收站
   "trash.restore": Call<{ id: string } & WorkspaceScope, Ack>;
   "trash.purge": Call<{ id: string }, Ack>;

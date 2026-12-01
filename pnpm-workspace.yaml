@@ -1,6 +1,8 @@
 allowBuilds:
   electron: true
   esbuild: true
+  # 仅 Squirrel.Windows 打包会用到；本项目 Windows 走 NSIS，无需执行它的安装脚本。
+  electron-winstaller: false
 
 # electron-builder 26.18.0 的代码用了 @electron/get 5.x 才有的 ElectronDownloadCacheMode，
 # 却只声明依赖 ^3.0.0（上游打包缺陷），不覆盖的话打包会在下载图标工具时崩溃。

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0 - 2026-12-02
+
+- **Plugins**: a dedicated Plugins page with per-agent navigation for Claude Code, Codex, Cursor, Grok Build, MiniMax Code, OpenClaw, Pi, Antigravity, ZCode, Trae and Qoder. List, enable, disable, install, update and uninstall plugins, browse marketplaces, and see real plugin logos. The Update button only appears when a newer version exists.
+- **Built-ins cleaned up**: pure built-in skills (`SKILL.md`) stay in the Library; built-in plugins (`plugin.json`) live under Plugins. Nothing is listed twice and plugins are no longer flattened into skills.
+- **Collapsible categories** in the Library and in project workspaces.
+- **Safer source folders**: only CLI agents with a configurable home folder (Claude Code, Codex, OpenClaw, Pi, Grok Build, OpenCode) can have their skills folder changed. Built-in, legacy and fixed-path sources are locked. System folders, the home folder and the manager's data folder can no longer be added as custom sources or workspaces.
+- **Settings redesigned**: while in Settings the sidebar switches to settings pages (General, Skill sources, Trash, Storage and about) with a full-width "Back to app" row. Trash moved into Settings.
+- Fix: the sidebar can scroll again when it holds many entries.
+
 ## 2.0.0 - 2026-11-09
 
 Agent Skills Manager, a standalone desktop app for macOS and Windows.
