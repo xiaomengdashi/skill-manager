@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" alt="Agent Skills Manager logo" width="88" height="88">
+
 # Agent Skills Manager
 
 **一个桌面应用，统一管理本机所有 AI 编程 Agent 的 Skills。**
@@ -75,7 +77,7 @@ pnpm dist:win       # 打安装程序（需在 Windows 上运行）
 | OpenClaw | `~/.openclaw/skills`、`~/.clawdbot/skills` | — |
 | Pi、Grok Build、CC Switch | `~/.pi/agent/skills`、`~/.grok/skills`、`~/.cc-switch/skills` | — |
 
-ZCode、Codex 和 MiniMax Code 随应用附带的技能（内置的和来自插件的）会被镜像成只读来源，内置的默认隐藏，可在「设置」里打开。其它任意文件夹都可以在「设置」里添加为自定义来源。
+ZCode、Claude Code、Codex、Grok Build、Pi、OpenClaw、Antigravity 和 MiniMax Code 里已经安装并启用的插件技能，会按各应用自己的安装记录镜像成只读来源。随应用附带的内置技能默认隐藏，可在「设置」里打开。其它任意文件夹都可以在「设置」里添加为自定义来源。
 
 ## 架构
 

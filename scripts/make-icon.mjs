@@ -1,5 +1,7 @@
-// 生成应用图标 build/icon.png：和界面左上角的品牌标记是同一个图案——钴蓝圆角方块里两条白色横杠。
-// 没有任何依赖，自己编码 PNG。想换图标就改下面的颜色和比例，或者直接用设计好的 1024×1024 PNG 覆盖 build/icon.png。
+// 生成项目的 logo：钴蓝圆角方块里两条白色横杠。同一份参数输出两个文件——
+//   build/icon.png  应用图标（1024×1024，按 macOS 图标网格四周留透明边；electron-builder 打包、运行时的窗口/Dock 图标用它）
+//   assets/logo.svg 矢量 logo（铺满方块；README 与界面左上角的品牌标记用它）
+// 没有任何依赖，自己编码 PNG。想换 logo：改下面的颜色和比例后重新运行，或者直接用设计好的文件覆盖这两个文件。
 //
 //   node scripts/make-icon.mjs
 import { writeFileSync } from "node:fs";
@@ -106,6 +108,31 @@ const png = Buffer.concat([
   chunk("IEND", Buffer.alloc(0)),
 ]);
 
-const out = resolve(dirname(fileURLToPath(import.meta.url)), "../build/icon.png");
+const here = dirname(fileURLToPath(import.meta.url));
+const out = resolve(here, "../build/icon.png");
 writeFileSync(out, png);
 console.log(`已生成 ${out}（${SIZE}×${SIZE}，${(png.length / 1024).toFixed(0)} KB）`);
+
+// ── 矢量 logo：同一个图案，铺满 512×512 ──
+const V = 512;
+const u = V / 18;
+const num = (value) => Number(value.toFixed(2));
+const hex = (rgb) => "#" + rgb.map((channel) => channel.toString(16).padStart(2, "0")).join("");
+const bars = [
+  { x: 4 * u, y: V / 2 - 3 * u, width: 10 * u },
+  { x: 4 * u, y: V / 2 + u, width: 7 * u },
+];
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${V} ${V}" width="${V}" height="${V}" role="img" aria-label="Agent Skills Manager">
+  <defs>
+    <linearGradient id="asm-logo-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${hex(TOP)}"/>
+      <stop offset="1" stop-color="${hex(BOTTOM)}"/>
+    </linearGradient>
+  </defs>
+  <rect width="${V}" height="${V}" rx="${num(V * 0.225)}" fill="url(#asm-logo-bg)"/>
+${bars.map((bar) => `  <rect x="${num(bar.x)}" y="${num(bar.y)}" width="${num(bar.width)}" height="${num(2 * u)}" rx="${num(u)}" fill="${hex(INK)}"/>`).join("\n")}
+</svg>
+`;
+const logo = resolve(here, "../assets/logo.svg");
+writeFileSync(logo, svg);
+console.log(`已生成 ${logo}`);

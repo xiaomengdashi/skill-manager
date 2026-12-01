@@ -109,6 +109,8 @@ export interface RootView extends SkillRoot {
     categoryOrder?: Record<string, string[]>;
     /** 该来源当前使用 roots.json 里的自定义目录。 */
     overridden?: boolean;
+    /** 是否允许在界面里修改该来源的扫描目录（仅支持自定义 HOME 环境变量的少数 CLI 预设来源）。 */
+    pathEditable?: boolean;
 }
 export interface FileDigest {
     path: string;

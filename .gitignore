@@ -1,14 +1,36 @@
+# 依赖
 node_modules/
-*.log
-.DS_Store
-
-.codegraph/
-
-# 项目文档仅保留本机，不纳入 Git。
-/docs/
+.pnpm-store/
 
 # 构建与测试产物
 /out/
 /release/
 /test-results/
 /playwright-report/
+/coverage/
+*.tsbuildinfo
+
+# 项目文档仅保留本机，不纳入 Git。
+/docs/
+
+# 日志与系统杂物
+*.log
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# 本地环境变量与密钥（要提交示例，请命名为 .env.example）
+.env
+.env.*
+!.env.example
+
+# 编辑器
+.idea/
+.vscode/
+
+# 其它 Agent 工具留在本地的状态
+.codegraph/
+.zcode/
+.claude/settings.local.json
+.claude/worktrees/

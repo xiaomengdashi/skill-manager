@@ -10,6 +10,18 @@ import { createSkill } from "./library/create";
 import { importArchiveFile } from "./library/entries";
 import { importSkill } from "./library/import";
 import { createLog } from "./log";
+import {
+  addPluginMarketplace,
+  installPlugin,
+  listInstalledPlugins,
+  listPluginCatalog,
+  listPluginMarketplaces,
+  refreshPluginMarketplaces,
+  removePluginMarketplace,
+  setPluginEnabled,
+  uninstallPlugin,
+  updatePlugin,
+} from "./plugins";
 import { createRepositoryManager } from "./repositories/manager";
 import { installationSourceKey } from "./repositories/updates";
 import { skillDetail } from "./skills/detail";
@@ -35,7 +47,8 @@ const isFailure = (value: unknown): value is OperationError =>
  */
 export function createCore(config: CoreConfig & { fetch?: typeof fetch }) {
   configureCore(config);
-  const fetchImpl = config.fetch ?? globalThis.fetch;
+  // 每次请求时才取全局 fetch：端到端测试可以在运行中的应用里把它换成假的，不用真的联网。
+  const fetchImpl: typeof fetch = config.fetch ?? ((input, init) => globalThis.fetch(input, init));
   const log = createLog();
   const repositories = createRepositoryManager({ fetchImpl, log, registeredWorkspaces });
 
@@ -184,6 +197,17 @@ export function createCore(config: CoreConfig & { fetch?: typeof fetch }) {
         repositories.installCatalog(catalogId, pack, { root: input.root, ...(input.workspace === undefined ? {} : { workspace: input.workspace }) }),
       );
     },
+
+    "plugins.listInstalled": ({ app }) => listInstalledPlugins(app),
+    "plugins.listCatalog": ({ app }) => listPluginCatalog(app),
+    "plugins.listMarketplaces": ({ app }) => listPluginMarketplaces(app),
+    "plugins.install": ({ app, id }) => enqueue(() => installPlugin(app, id)),
+    "plugins.uninstall": ({ app, id }) => enqueue(() => uninstallPlugin(app, id)),
+    "plugins.setEnabled": ({ app, id, enabled }) => enqueue(() => setPluginEnabled(app, id, enabled)),
+    "plugins.update": ({ app, id }) => enqueue(() => updatePlugin(app, id)),
+    "plugins.marketplaceAdd": ({ app, source }) => enqueue(() => addPluginMarketplace(app, source)),
+    "plugins.marketplaceRemove": ({ app, name }) => enqueue(() => removePluginMarketplace(app, name)),
+    "plugins.marketplaceRefresh": ({ app }) => enqueue(() => refreshPluginMarketplaces(app)),
   };
 
   return { handlers, repositories, log };

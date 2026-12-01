@@ -59,3 +59,72 @@ export async function lstatOrNull(path: string) {
     return null;
   }
 }
+
+const PROTECTED_SUBTREES_POSIX = [
+  "/System",
+  "/Library",
+  "/Applications",
+  "/usr",
+  "/bin",
+  "/sbin",
+  "/etc",
+  "/private/etc",
+  "/dev",
+  "/proc",
+  "/sys",
+  "/cores",
+];
+
+const PROTECTED_EXACT_POSIX = new Set(
+  [
+    "/Users",
+    "/home",
+    "/Volumes",
+    "/opt",
+    "/var",
+    "/private",
+    "/private/var",
+    "/tmp",
+    "/private/tmp",
+  ].map((p) => (process.platform === "darwin" ? p.toLowerCase() : p)),
+);
+
+function normalizeForPlatform(path: string) {
+  const canonical = resolve(path);
+  return process.platform === "win32" || process.platform === "darwin"
+    ? canonical.toLowerCase()
+    : canonical;
+}
+
+/**
+ * 判断规范化后的绝对路径是否指向文件系统根目录、用户主目录本身，或操作系统受保护目录。
+ * 避免把系统目录、根目录或主目录误设为自定义技能来源、覆盖目录或项目工作区。
+ */
+export function isProtectedSystemPath(resolvedCandidate: string, resolvedHome?: string): boolean {
+  const canonical = resolve(resolvedCandidate);
+  if (dirname(canonical) === canonical) return true;
+
+  const norm = normalizeForPlatform(canonical);
+  if (resolvedHome && norm === normalizeForPlatform(resolvedHome)) return true;
+
+  if (process.platform === "win32") {
+    const winSubtrees = [
+      process.env.SystemRoot || "C:\\Windows",
+      process.env.ProgramFiles || "C:\\Program Files",
+      process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)",
+      process.env.ProgramData || "C:\\ProgramData",
+    ];
+    for (const root of winSubtrees) {
+      if (isSameOrDescendant(normalizeForPlatform(root), norm)) return true;
+    }
+    const systemDrive = (process.env.SystemDrive || "C:").replace(/\\?$/, "\\");
+    if (norm === normalizeForPlatform(resolve(systemDrive, "Users"))) return true;
+    return false;
+  }
+
+  if (PROTECTED_EXACT_POSIX.has(norm)) return true;
+  for (const subtree of PROTECTED_SUBTREES_POSIX) {
+    if (isSameOrDescendant(normalizeForPlatform(subtree), norm)) return true;
+  }
+  return false;
+}

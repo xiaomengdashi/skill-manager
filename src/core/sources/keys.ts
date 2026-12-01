@@ -27,3 +27,17 @@ export const EXTERNAL_SOURCE_ORDER = [
   "roo", "codebuddy", "workbuddy", "qoder", "qoder-cn", "lingma", "antigravity",
   "pi", "grok-build", "minimax-builtin",
 ];
+
+/**
+ * 允许覆写技能目录的预设外部来源：
+ * 仅限于官方明确支持通过 HOME / 配置目录环境变量切换位置的 CLI Agent。
+ * 公共 Agent、全部内置来源（含镜像与 minimax-builtin）、历史兼容目录及固定路径 IDE 一律锁定默认目录。
+ */
+export const OVERRIDABLE_PRESET_ROOT_KEYS = [
+  "claude",
+  "codex",
+  "openclaw",
+  "pi",
+  "grok-build",
+  "opencode",
+] as const;

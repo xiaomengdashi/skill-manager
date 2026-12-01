@@ -39,3 +39,14 @@ test("登记之后目录被删掉的工作区：标为不可用，技能数与�
   expect(items).toHaveLength(1);
   expect(items[0]).toMatchObject({ available: false, skillCount: 0, linkedCount: 0 });
 });
+
+test("工作区登记拒绝系统目录、根目录、用户主目录和管理器数据目录", async () => {
+  const core = createCore({ homeDir: sb.home, dataDir: sb.data, appsDir: join(sb.root, "Applications") });
+  await mkdir(sb.data, { recursive: true });
+  const targets = process.platform === "win32" ? [sb.home, sb.data] : ["/", sb.home, sb.data, "/usr"];
+  for (const dir of targets) {
+    const res = (await core.handlers["workspaces.add"]({ path: dir })) as { ok?: boolean; code?: string };
+    expect(res.ok).toBe(false);
+    expect(res.code).toBe("error.workspace.protected");
+  }
+});

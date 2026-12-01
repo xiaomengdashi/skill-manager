@@ -3,7 +3,7 @@ import type { Diagnostic, OperationError, RootView, ScopeOptions, SkillView, Sna
 import { pathIdentity } from "./fs/path";
 import { scanRoots } from "./skills/scan";
 import { userRoots } from "./sources/agents";
-import { loadRootPathConfig } from "./sources/config";
+import { loadRootPathConfig, OVERRIDABLE_ROOT_KEYS } from "./sources/config";
 import { syncMirrors } from "./sources/mirrors";
 import { repositoryDestinations } from "./sources/roots";
 import { readManagerState } from "./store";
@@ -77,6 +77,7 @@ export async function snapshot(options: ScopeOptions = {}): Promise<Snapshot> {
       ...(root.localeKey ? { localeKey: root.localeKey } : {}),
       path: root.path,
       ...(root.defaultPath ? { defaultPath: root.defaultPath, overridden: true } : {}),
+      ...(root.scope !== "project" && !root.custom && root.kind !== "mirror" && !root.builtin && OVERRIDABLE_ROOT_KEYS.has(root.key) ? { pathEditable: true } : {}),
       label: root.label,
       mutable: root.mutable,
       native: root.native,

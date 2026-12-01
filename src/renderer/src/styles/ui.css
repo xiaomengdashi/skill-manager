@@ -348,6 +348,15 @@ button {
 .tooltip {
   z-index: 60;
 }
+/* 侧栏和页面顶栏是可拖动窗口的区域。盖在它们上面的弹层必须自己声明 no-drag，
+   否则那一块的鼠标点击会被窗口拖动吞掉：菜单能打开，点菜单项却没有反应。 */
+.menu,
+.tooltip,
+.dialog,
+.overlay,
+.toasts {
+  -webkit-app-region: no-drag;
+}
 .menu {
   min-width: 190px;
   padding: 4px;

@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createSandbox } from "../helpers/sandbox";
 import { userRoots } from "../../src/core/sources/agents";
-import { setRootPath, reloadRootPathOverrides, rootPathConfigPath } from "../../src/core/sources/config";
+import { setRootPath, addCustomSources, scanCustomSourceCandidates, reloadRootPathOverrides, rootPathConfigPath } from "../../src/core/sources/config";
+import { OVERRIDABLE_PRESET_ROOT_KEYS } from "../../src/core/sources/keys";
 import { snapshot as state } from "../../src/core/snapshot";
 import { scanEntries } from "../../src/core/skills/scan";
 import { managerHomePath } from "../../src/core/paths";
@@ -179,6 +180,47 @@ test("root-path.test", async () => {
     await rejects("agents", customCodex, "error.rootPath.unsupported", "公共 Agent 目录不开放修改");
     await rejects("project-agents:0000000000000000", customCodex, "error.rootPath.unsupported", "项目来源不开放修改");
     await rejects("nope", customCodex, "error.rootPath.unsupported", "未知来源被拒绝");
+    for (const locked of [
+      "minimax-builtin",
+      "cursor",
+      "trae",
+      "trae-cn",
+      "windsurf",
+      "windsurf-user",
+      "clawdbot",
+      "qoder",
+      "qoder-cn",
+      "lingma",
+      "antigravity",
+      "gemini",
+      "copilot",
+      "ccswitch",
+      "zcode-builtin",
+      "codex-builtin",
+      "cursor-builtin",
+    ]) {
+      await rejects(locked, customCodex, "error.rootPath.unsupported", `固定/内置/兼容来源 ${locked} 禁止修改目录`);
+    }
+
+    // 系统目录、根目录、用户主目录均拒绝作为覆盖目录或自定义来源
+    const protectedDirs = process.platform === "win32" ? [__sbx.home] : ["/", __sbx.home, "/usr"];
+    for (const badDir of protectedDirs) {
+      await rejects("codex", badDir, "error.rootPath.system", `受保护目录 ${badDir} 不能作为覆盖目录`);
+      const badCustom = await addCustomSources({ label: "Bad", path: badDir });
+      eq(badCustom.ok, false, `受保护目录 ${badDir} 不能登记为自定义来源`);
+      eq(badCustom.code, "error.rootPath.system", `受保护目录 ${badDir} 自定义来源给出 system 错误码`);
+      const badScan = await scanCustomSourceCandidates(badDir);
+      eq(badScan.ok, false, `受保护目录 ${badDir} 拒绝扫描候选`);
+      eq(badScan.code, "error.rootPath.system", `受保护目录 ${badDir} 扫描给出 system 错误码`);
+    }
+
+    // snapshot 中的 pathEditable 严格与 6 个可配 HOME 的 CLI 白名单一致
+    const snapEditable = (await state()).roots.filter((r) => r.pathEditable).map((r) => r.key).sort();
+    eq(
+      JSON.stringify(snapEditable),
+      JSON.stringify([...OVERRIDABLE_PRESET_ROOT_KEYS].sort()),
+      "snapshot 仅对 6 个可配 HOME 的 CLI 预设来源标记 pathEditable",
+    );
     ok((await stat(customCodex)).isDirectory(), "校验失败不会改动任何目录");
 
     // ── 损坏 / 混合配置 ──

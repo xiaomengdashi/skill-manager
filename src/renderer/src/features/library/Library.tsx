@@ -9,7 +9,7 @@ import { describe, useStore, useT, visibleRoots } from "../../store";
 import { shortPath } from "../../paths";
 import { skillMenu } from "./actions";
 import { CategoryDialog, SourcePathDialog, type CategoryDialogState } from "./dialogs";
-import { buildGroups, flatten, hasProblem, hasSkills, isLinked, rootLabel, skillKey, withoutLinked, type Group, type Section } from "./model";
+import { buildGroups, flatten, hasProblem, hasSkills, isLinked, rootLabel, sectionCollapseKey, skillKey, withoutLinked, type Group, type Section } from "./model";
 import { SkillDetail } from "./SkillDetail";
 
 const DRAG_TYPE = "application/x-asm-skill";
@@ -45,12 +45,30 @@ export function Library({ workspace }: { workspace?: string }) {
   // 链接的技能默认不显示（设置里可以打开）：列表、计数、详情都按去掉它们之后的来源来算。
   const { roots, hidden } = useMemo(() => withoutLinked(allRoots, hideLinked), [allRoots, hideLinked]);
   const hiddenTotal = Object.values(hidden).reduce((sum, count) => sum + count, 0);
-  const groups = useMemo(() => buildGroups(roots, filters), [roots, filters]);
+  // 「有问题」筛选只在当前范围（选中的 Agent，或全部）里真有问题的技能时才出现。范围不看搜索词，免得边输入它边闪。
+  const hasProblems = useMemo(
+    () => roots.some((root) => (filters.source === "all" || filters.source === root.key) && root.skills.some(hasProblem)),
+    [roots, filters.source],
+  );
+  const problemsOn = filters.problems && hasProblems;
+  const activeFilters = useMemo(() => (problemsOn === filters.problems ? filters : { ...filters, problems: problemsOn }), [filters, problemsOn]);
+  // 来源由侧栏「技能库」下的 Agent 二级目录选择；这里的「筛选」只指搜索词与「有问题」。
+  const filtering = filters.query.trim() !== "" || problemsOn;
+  const activeRoot = !workspace && filters.source !== "all" ? roots.find((root) => root.key === filters.source) : undefined;
+  const groups = useMemo(() => buildGroups(roots, activeFilters), [roots, activeFilters]);
   const total = useMemo(() => roots.reduce((sum, root) => sum + root.skills.length, 0), [roots]);
   const warnings = (workspace ? projectView?.warnings : snapshot?.warnings) ?? [];
-  const flat = useMemo(() => flatten(groups, collapsed), [groups, collapsed]);
+  const flat = useMemo(
+    () => flatten(groups, collapsed, { solo: !!activeRoot, filtering, workspace }),
+    [groups, collapsed, activeRoot, filtering, workspace],
+  );
   const loading = workspace ? !projectView : !snapshot;
   const project = workspaces.find((item) => item.registeredPaths.includes(workspace ?? "") || item.path === workspace);
+
+  // 范围里已经没有有问题的技能了（切了 Agent、修好了最后一个），别让一个看不见的筛选一直开着。
+  useEffect(() => {
+    if (filters.problems && !hasProblems && !loading) setFilters({ problems: false });
+  }, [filters.problems, hasProblems, loading, setFilters]);
 
   const selected = useMemo(() => {
     if (!selection) return null;
@@ -113,9 +131,6 @@ export function Library({ workspace }: { workspace?: string }) {
     await run(() => call("skills.trash", { root: root.key, name: skill.name, ...(workspace ? { workspace } : {}) }), t("toast.trashed", { name: skill.name }));
   };
 
-  // 来源由侧栏「技能库」下的 Agent 二级目录选择；这里的「筛选」只指搜索词与「有问题」。
-  const filtering = filters.query.trim() !== "" || filters.problems;
-  const activeRoot = !workspace && filters.source !== "all" ? roots.find((root) => root.key === filters.source) : undefined;
   const title = workspace ? (project?.name ?? workspace.split(/[\\/]/).pop() ?? workspace) : activeRoot ? rootLabel(lang, activeRoot) : t("nav.library");
   const shown = activeRoot ? activeRoot.skills.length : total;
 
@@ -158,17 +173,21 @@ export function Library({ workspace }: { workspace?: string }) {
               />
               {filters.query && <IconButton label={t("search.clear")} icon={<X size={14} />} style={{ width: 22, height: 22 }} onClick={() => setFilters({ query: "" })} />}
             </div>
-            <div className="chips">
-              <button className={["chip", filters.problems && "chip-on"].filter(Boolean).join(" ")} aria-pressed={filters.problems} onClick={() => setFilters({ problems: !filters.problems })}>
-                <TriangleAlert size={13} />
-                {t("filter.problems")}
-              </button>
-              {filtering && (
-                <button className="chip chip-quiet" onClick={() => setFilters({ query: "", problems: false })}>
-                  {t("filter.clear")}
-                </button>
-              )}
-            </div>
+            {(hasProblems || filtering) && (
+              <div className="chips">
+                {hasProblems && (
+                  <button className={["chip", problemsOn && "chip-on"].filter(Boolean).join(" ")} aria-pressed={problemsOn} onClick={() => setFilters({ problems: !problemsOn })}>
+                    <TriangleAlert size={13} />
+                    {t("filter.problems")}
+                  </button>
+                )}
+                {filtering && (
+                  <button className="chip chip-quiet" onClick={() => setFilters({ query: "", problems: false })}>
+                    {t("filter.clear")}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="list-scroll" ref={listRef} role="listbox" aria-label={t("list.label")}>
@@ -266,8 +285,8 @@ function GroupBlock({ group, workspace, selection, filtering, solo, hiddenLinked
   const { root } = group;
   const label = rootLabel(lang, root);
   const scope = workspace ? { workspace } : {};
-  const editablePath = !workspace && !root.custom && root.key !== "agents";
-  const open = solo || !collapsed;
+  const editablePath = !workspace && root.pathEditable === true;
+  const open = solo || filtering || !collapsed;
 
   const menu: MenuEntry[] = [
     { label: t("source.reveal"), icon: <FolderOpen size={15} />, disabled: !root.exists, onSelect: () => void call("app.reveal", { path: root.path }).catch((error) => toast("error", describe(lang, error))) },
@@ -285,21 +304,15 @@ function GroupBlock({ group, workspace, selection, filtering, solo, hiddenLinked
     <div className="group">
       <div className={["group-head", solo && "group-head-solo"].filter(Boolean).join(" ")}>
         {!solo && (
-          <button className="group-toggle" aria-expanded={!collapsed} onClick={() => toggle(root.key)}>
-            {collapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+          <button className="group-toggle" aria-expanded={open} onClick={() => toggle(root.key)}>
+            {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             <AgentTile rootKey={root.key} label={label} small />
             <span className="group-name">{label}</span>
             <span className="group-count num">{group.count}</span>
           </button>
         )}
         <Tip label={root.path}>
-          <button
-            className="group-path mono"
-            onClick={() => root.exists && void call("app.reveal", { path: root.path }).catch(() => undefined)}
-            tabIndex={-1}
-          >
-            {shortPath(root.path, home)}
-          </button>
+          <span className="group-path mono">{shortPath(root.path, home)}</span>
         </Tip>
         <Menu trigger={<IconButton label={t("action.more")} icon={<MoreHorizontal size={15} />} />} items={menu} />
       </div>
@@ -327,6 +340,7 @@ function GroupBlock({ group, workspace, selection, filtering, solo, hiddenLinked
               section={section}
               workspace={workspace}
               selection={selection}
+              filtering={filtering}
               onSelect={onSelect}
               askTrash={askTrash}
               openCategory={openCategory}
@@ -338,15 +352,19 @@ function GroupBlock({ group, workspace, selection, filtering, solo, hiddenLinked
   );
 }
 
-function SectionBlock({ group, section, workspace, selection, onSelect, askTrash, openCategory }: Omit<GroupProps, "filtering" | "openPath"> & { section: Section }) {
+function SectionBlock({ group, section, workspace, selection, filtering, onSelect, askTrash, openCategory }: Omit<GroupProps, "openPath"> & { section: Section }) {
   const t = useT();
   const run = useStore((state) => state.run);
+  const { root } = group;
+  const collapseKey = sectionCollapseKey(root.key, section.id, workspace);
+  const collapsed = useStore((state) => !!state.collapsed[collapseKey]);
+  const toggle = useStore((state) => state.toggleCollapsed);
   const [over, setOver] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const { root } = group;
   const scope = workspace ? { workspace } : {};
   const named = section.id !== null;
   const showHeader = named || root.categories.length > 0;
+  const open = !showHeader || filtering || !collapsed;
 
   const accepts = (event: DragEvent) => event.dataTransfer.types.includes(DRAG_TYPE);
   function drop(event: DragEvent) {
@@ -367,16 +385,28 @@ function SectionBlock({ group, section, workspace, selection, onSelect, askTrash
   return (
     <div className={["section", over && "section-over"].filter(Boolean).join(" ")} onDragOver={(event) => accepts(event) && (event.preventDefault(), setOver(true))} onDragLeave={() => setOver(false)} onDrop={drop}>
       {showHeader && (
-        <div className="section-head">
-          <span className="section-name">{named ? section.name : t("category.uncategorized")}</span>
-          <span className="group-count num">{section.skills.length}</span>
+        <div className="section-head section-head-collapsible">
+          <button
+            type="button"
+            className="section-toggle"
+            aria-expanded={open}
+            onClick={() => toggle(collapseKey)}
+          >
+            {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+            <span className="section-name">{named ? section.name : t("category.uncategorized")}</span>
+            <span className="group-count num">{section.skills.length}</span>
+          </button>
           {named && <Menu trigger={<IconButton label={t("action.more")} icon={<MoreHorizontal size={14} />} style={{ width: 22, height: 22 }} />} items={menu} />}
         </div>
       )}
-      {section.skills.map((skill) => (
-        <SkillRow key={skill.name} root={root} skill={skill} workspace={workspace} selected={selection?.root === root.key && selection.name === skill.name} categoryId={section.id} onSelect={onSelect} askTrash={askTrash} openCategory={openCategory} />
-      ))}
-      {showHeader && section.skills.length === 0 && <div className="section-empty">{t("category.empty")}</div>}
+      {open && (
+        <>
+          {section.skills.map((skill) => (
+            <SkillRow key={skill.name} root={root} skill={skill} workspace={workspace} selected={selection?.root === root.key && selection.name === skill.name} categoryId={section.id} onSelect={onSelect} askTrash={askTrash} openCategory={openCategory} />
+          ))}
+          {showHeader && section.skills.length === 0 && <div className="section-empty">{t("category.empty")}</div>}
+        </>
+      )}
       <ConfirmDialog
         open={confirmDelete}
         title={t("category.deleteTitle", { name: section.name })}

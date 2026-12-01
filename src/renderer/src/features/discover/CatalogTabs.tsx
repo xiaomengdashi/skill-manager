@@ -1,5 +1,6 @@
 import { Download, Eye, Search } from "lucide-react";
 import { useEffect, useState } from "react";
+import { CLAWHUB_LIST_PAGE_SIZE } from "../../../../shared/catalog";
 import type { CatalogDetail, CatalogRef, ClawHubItem, SkillsShSkill } from "../../../../shared/ipc";
 import { call } from "../../api";
 import { Markdown } from "../../components/Markdown";
@@ -172,7 +173,7 @@ export function ClawHubTab() {
             setCursor(null);
           }
         } else {
-          const page = await call("catalogs.clawhubList", { limit: 30 });
+          const page = await call("catalogs.clawhubList", { limit: CLAWHUB_LIST_PAGE_SIZE });
           if (!cancelled) {
             setItems(page.items);
             setCursor(page.nextCursor);
@@ -194,7 +195,7 @@ export function ClawHubTab() {
     if (!cursor) return;
     setLoading(true);
     try {
-      const page = await call("catalogs.clawhubList", { limit: 30, cursor });
+      const page = await call("catalogs.clawhubList", { limit: CLAWHUB_LIST_PAGE_SIZE, cursor });
       setItems((current) => [...current, ...page.items]);
       setCursor(page.nextCursor);
     } catch (caught) {

@@ -3,6 +3,7 @@
 .app {
   display: grid;
   grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
 }
 
@@ -11,6 +12,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   padding: 0 10px 10px;
   background: var(--paper);
   /* macOS 的交通灯在左上角，留出一行 */
@@ -21,11 +24,14 @@ html[data-platform="darwin"] .sidebar {
   background: transparent;
 }
 .sidebar button,
-.sidebar .nav-item {
+.sidebar .nav,
+.sidebar .nav-item,
+.sidebar .sidebar-foot {
   -webkit-app-region: no-drag;
 }
 
 .brand {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -33,29 +39,11 @@ html[data-platform="darwin"] .sidebar {
   padding: 0 8px;
 }
 .brand-mark {
-  position: relative;
   flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  background: var(--accent);
-}
-.brand-mark::before,
-.brand-mark::after {
-  content: "";
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent-ink);
-}
-.brand-mark::before {
-  top: 5px;
-}
-.brand-mark::after {
-  top: 9px;
-  right: 7px;
+  width: 20px;
+  height: 20px;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 .brand-name {
   font-size: 14px;
@@ -69,10 +57,13 @@ html[data-platform="darwin"] .sidebar {
   gap: 2px;
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   margin-top: 6px;
 }
 .nav-item {
+  flex: none;
   position: relative;
   display: flex;
   align-items: center;
@@ -140,6 +131,7 @@ html[data-platform="darwin"] .sidebar {
   height: 24px;
 }
 .nav-children {
+  flex: none;
   display: grid;
   gap: 1px;
   margin: 1px 0 6px 17px;
@@ -156,7 +148,17 @@ html[data-platform="darwin"] .sidebar {
 .nav-child:hover .nav-count {
   visibility: visible;
 }
+.nav-child[draggable="true"] {
+  cursor: grab;
+}
+.nav-child.is-dragging {
+  opacity: 0.45;
+}
+.nav-child.is-drop-target {
+  box-shadow: inset 0 2px 0 0 var(--accent);
+}
 .nav-section {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -170,6 +172,7 @@ html[data-platform="darwin"] .sidebar {
   height: 22px;
 }
 .nav-hint {
+  flex: none;
   margin: 2px 0;
   padding: 6px 8px;
   border: 1px dashed var(--rule);
@@ -188,8 +191,68 @@ html[data-platform="darwin"] .sidebar {
   min-height: 8px;
 }
 .sidebar-foot {
+  flex: none;
   padding-top: 6px;
   border-top: 1px solid var(--rule-2);
+}
+
+/* 设置模式侧栏：返回按钮 + 精简版本底栏 */
+.sidebar-back-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+.sidebar-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 580;
+  text-align: left;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.sidebar-back-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.nav-section-first {
+  padding-top: 6px;
+}
+.sidebar-settings-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 4px;
+}
+.sidebar-settings-foot .brand-mark {
+  width: 16px;
+  height: 16px;
+}
+.sidebar-settings-brand {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--ink-2);
+}
+.sidebar-settings-ver {
+  flex: none;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.sidebar-settings .nav-item:hover .nav-count {
+  visibility: visible;
 }
 
 /* ── 主区域 ── */
@@ -400,17 +463,12 @@ html[data-platform="darwin"] .sidebar {
   flex: 1;
   min-width: 0;
   padding: 0 4px;
-  border: 0;
-  background: transparent;
   color: var(--ink-3);
   font-size: 11px;
   text-align: right;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.group-path:hover {
-  color: var(--ink-2);
 }
 .group-note {
   padding: 4px 16px 10px;
@@ -442,6 +500,40 @@ html[data-platform="darwin"] .sidebar {
   color: var(--ink-2);
   font-size: 12px;
   font-weight: 620;
+}
+.section-head-collapsible {
+  padding: 4px 6px 2px 6px;
+  gap: 2px;
+}
+.section-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 620;
+  text-align: left;
+}
+.section-toggle:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.section-toggle svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.section-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .section-empty {
   padding: 4px 14px 8px;

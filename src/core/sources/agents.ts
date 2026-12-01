@@ -137,5 +137,7 @@ export function userRoots(): SkillRoot[] {
   const customs = ranked.filter((root) => root.custom);
   const top = presets.reduce((max, root) => Math.max(max, root.rank), 500);
   mirrors.forEach((mirror, index) => (mirror.rank = top + 1 + index));
+  const customStart = top + mirrors.length + 1;
+  customs.forEach((custom, index) => (custom.rank = customStart + index * 10));
   return [...presets, ...mirrors, ...customs];
 }

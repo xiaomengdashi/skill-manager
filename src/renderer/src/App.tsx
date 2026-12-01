@@ -4,6 +4,7 @@ import { Toasts, TooltipProvider } from "./components/ui";
 import { Discover } from "./features/discover/Discover";
 import { DialogHost } from "./features/library/dialogs";
 import { Library } from "./features/library/Library";
+import { PluginsPage } from "./features/plugins/PluginsPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { TrashPage } from "./features/trash/TrashPage";
 import { addWorkspaceFlow, Sidebar } from "./Sidebar";
@@ -38,7 +39,7 @@ export function App() {
         else if (command === "open-settings") state.go({ page: "settings" });
         else if (command === "refresh") void state.refresh();
         else if (command === "focus-search") {
-          if (state.route.page !== "library" && state.route.page !== "project") state.go({ page: "library" });
+          if (state.route.page !== "library" && state.route.page !== "project" && state.route.page !== "plugins") state.go({ page: "library" });
           setTimeout(() => window.dispatchEvent(new Event("asm:focus-search")), 30);
         }
       }),
@@ -94,10 +95,12 @@ export function App() {
             <Library key={route.workspace} workspace={route.workspace} />
           ) : route.page === "discover" ? (
             <Discover tab={route.tab} />
-          ) : route.page === "trash" ? (
+          ) : route.page === "plugins" ? (
+            <PluginsPage initialApp={route.app} />
+          ) : route.tab === "trash" ? (
             <TrashPage />
           ) : (
-            <SettingsPage />
+            <SettingsPage tab={route.tab ?? "general"} />
           )}
         </main>
       </div>

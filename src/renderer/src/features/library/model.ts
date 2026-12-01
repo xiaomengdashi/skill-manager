@@ -18,6 +18,9 @@ export interface Group {
 
 export const skillKey = (root: string, name: string) => `${root}\u0000${name}`;
 
+export const sectionCollapseKey = (root: string, sectionId: string | null, workspace?: string) =>
+  `section:${workspace ?? ""}\u0000${root}\u0000${sectionId ?? ""}`;
+
 export const hasProblem = (skill: SkillView) => skill.diagnostics.length > 0 || !skill.loadable;
 
 /** 来源里有没有（还会显示的）技能；侧栏只列有技能的 Agent。 */
@@ -89,12 +92,23 @@ export function buildGroups(roots: RootView[], filters: Filters): Group[] {
   return groups;
 }
 
-/** 键盘上下移动用的扁平序列（折叠的来源不参与）。 */
-export function flatten(groups: Group[], collapsed: Record<string, boolean>) {
+/** 键盘上下移动用的扁平序列（折叠的来源与分类不参与，筛选中自动展开）。 */
+export function flatten(
+  groups: Group[],
+  collapsed: Record<string, boolean>,
+  options?: { solo?: boolean; filtering?: boolean; workspace?: string },
+) {
+  const solo = !!options?.solo;
+  const filtering = !!options?.filtering;
+  const workspace = options?.workspace;
   const result: { root: string; name: string }[] = [];
   for (const group of groups) {
-    if (collapsed[group.root.key]) continue;
-    for (const section of group.sections) for (const skill of section.skills) result.push({ root: group.root.key, name: skill.name });
+    if (!solo && !filtering && collapsed[group.root.key]) continue;
+    for (const section of group.sections) {
+      const hasHeader = section.id !== null || group.root.categories.length > 0;
+      if (hasHeader && !filtering && collapsed[sectionCollapseKey(group.root.key, section.id, workspace)]) continue;
+      for (const skill of section.skills) result.push({ root: group.root.key, name: skill.name });
+    }
   }
   return result;
 }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Agent Skills Manager">
+  <defs>
+    <linearGradient id="asm-logo-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f55e6"/>
+      <stop offset="1" stop-color="#1f3fc4"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="115.2" fill="url(#asm-logo-bg)"/>
+  <rect x="113.78" y="170.67" width="284.44" height="56.89" rx="28.44" fill="#ffffff"/>
+  <rect x="113.78" y="284.44" width="199.11" height="56.89" rx="28.44" fill="#ffffff"/>
+</svg>

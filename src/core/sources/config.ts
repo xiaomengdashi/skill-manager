@@ -1,11 +1,11 @@
 import type { CodedError, Diagnostic, OperationError } from "../../shared/types";
 import { onCoreConfigured } from "../context";
 import { writeFileAtomically } from "../fs/ops";
-import { comparisonPath, isSameOrDescendant, lstatOrNull, pathIdentity } from "../fs/path";
-import { managerHomePath } from "../paths";
+import { comparisonPath, isProtectedSystemPath, isSameOrDescendant, lstatOrNull, pathIdentity } from "../fs/path";
+import { homePath, managerHomePath } from "../paths";
 import { discoverReadonlyEntries } from "../skills/discovery";
 import { userRoots } from "./agents";
-import { CUSTOM_SOURCE_ID_RE, CUSTOM_SOURCE_PREFIX, isCustomSourceKey, MAX_CUSTOM_LABEL_LENGTH, MAX_CUSTOM_SOURCES, MAX_SOURCE_SCAN_CANDIDATES, MAX_SOURCE_SCAN_DEPTH, EXTERNAL_SOURCE_ORDER } from "./keys";
+import { CUSTOM_SOURCE_ID_RE, CUSTOM_SOURCE_PREFIX, isCustomSourceKey, MAX_CUSTOM_LABEL_LENGTH, MAX_CUSTOM_SOURCES, MAX_SOURCE_SCAN_CANDIDATES, MAX_SOURCE_SCAN_DEPTH, OVERRIDABLE_PRESET_ROOT_KEYS } from "./keys";
 import { overlapsUserSkillRoot } from "./roots";
 import { promises as fs, readFileSync } from "node:fs";
 import { basename, isAbsolute, join, resolve } from "node:path";
@@ -17,10 +17,10 @@ export const ROOTS_CONFIG_VERSION = 1;
 export const MAX_ROOT_PATH_LENGTH = 1024;
 
 /**
- * 只有外部只读来源允许改写目录。公共 Agent 是默认扫描路径，
- * 单独改这里会出现「写进去却读不到」，要搬迁请用 ASM_AGENTS_HOME。
+ * 仅允许官方明确支持自定义 HOME / 配置目录环境变量的 CLI 预设来源覆写目录。
+ * 公共 Agent、全部内置目录（含镜像与 minimax-builtin）、历史兼容目录与固定路径桌面 IDE 一律不允许改写。
  */
-export const OVERRIDABLE_ROOT_KEYS = new Set(EXTERNAL_SOURCE_ORDER);
+export const OVERRIDABLE_ROOT_KEYS = new Set<string>(OVERRIDABLE_PRESET_ROOT_KEYS);
 
 export interface CustomSourceConfig {
   id: string;
@@ -251,8 +251,17 @@ export async function validateSourceRootPath(
       `技能目录不是文件夹: ${requested}`,
       { path: requested },
     );
-  const candidate = await comparisonPath(requested);
-  const managerHome = await comparisonPath(managerHomePath());
+  const [candidate, homeReal, managerHome] = await Promise.all([
+    comparisonPath(requested),
+    comparisonPath(homePath()),
+    comparisonPath(managerHomePath()),
+  ]);
+  if (isProtectedSystemPath(candidate, homeReal))
+    return rootPathError(
+      "error.rootPath.system",
+      `不能选择系统目录、根目录或用户主目录作为技能目录: ${requested}`,
+      { path: requested },
+    );
   if (
     isSameOrDescendant(managerHome, candidate) ||
     isSameOrDescendant(candidate, managerHome)
@@ -534,6 +543,26 @@ export async function scanCustomSourceCandidates(inputPath: unknown) {
     return rootPathError(
       "error.rootPath.notDirectory",
       `技能目录不是文件夹: ${requested}`,
+      { path: requested },
+    );
+  const [candidate, managerHome, homeReal] = await Promise.all([
+    comparisonPath(requested),
+    comparisonPath(managerHomePath()),
+    comparisonPath(homePath()),
+  ]);
+  if (isProtectedSystemPath(candidate, homeReal))
+    return rootPathError(
+      "error.rootPath.system",
+      `不能选择系统目录、根目录或用户主目录作为技能目录: ${requested}`,
+      { path: requested },
+    );
+  if (
+    isSameOrDescendant(managerHome, candidate) ||
+    isSameOrDescendant(candidate, managerHome)
+  )
+    return rootPathError(
+      "error.rootPath.reserved",
+      `技能目录不能与技能管理器的状态目录重叠: ${requested}`,
       { path: requested },
     );
   const root = resolve(requested);

@@ -1,16 +1,19 @@
+import { useCallback } from "react";
 import { create } from "zustand";
 import type { AppInfo, RepositoryListing, Settings, WorkspaceSkills } from "../../shared/ipc";
+import type { PluginApp } from "../../shared/plugins";
 import type { RootView, Snapshot, WorkspaceRow } from "../../shared/types";
 import { ApiError, call } from "./api";
 import { explain, resolveLanguage, translate, type Lang, type Params } from "./i18n";
 
 export type DiscoverTab = "clawhub" | "skillssh" | "repos";
+export type SettingsTab = "general" | "sources" | "trash" | "storage";
 export type Route =
   | { page: "library" }
   | { page: "project"; workspace: string }
   | { page: "discover"; tab: DiscoverTab }
-  | { page: "trash" }
-  | { page: "settings" };
+  | { page: "plugins"; app?: PluginApp }
+  | { page: "settings"; tab?: SettingsTab };
 
 export interface Selection {
   root: string;
@@ -47,6 +50,8 @@ interface Store {
   /** 每次数据刷新后自增，详情面板据此重新读取。 */
   version: number;
   route: Route;
+  /** 进入设置前的页面，点「返回应用」时回到这里。 */
+  lastRoute: Route;
   selection: Selection | null;
   filters: Filters;
   collapsed: Record<string, boolean>;
@@ -56,6 +61,7 @@ interface Store {
   hideLinked: boolean;
   /** 侧栏里「技能库」下的 Agent 二级目录是否展开。 */
   libraryOpen: boolean;
+  pluginsOpen: boolean;
   toasts: Toast[];
   dialog: DialogState | null;
 
@@ -64,12 +70,14 @@ interface Store {
   loadProject: (workspace: string) => Promise<void>;
   loadRepos: () => Promise<void>;
   go: (route: Route) => void;
+  leaveSettings: () => void;
   select: (selection: Selection | null) => void;
   setFilters: (patch: Partial<Filters>) => void;
   toggleCollapsed: (key: string) => void;
   setShowBuiltin: (value: boolean) => void;
   setHideLinked: (value: boolean) => void;
   toggleLibraryOpen: () => void;
+  togglePluginsOpen: () => void;
   /** 打开技能库并只看某个来源（"all" 表示全部）。 */
   openSource: (source: string) => void;
   toast: (kind: Toast["kind"], text: string) => void;
@@ -84,6 +92,31 @@ interface Store {
 
 let toastSeq = 0;
 const EMPTY_FILTERS: Filters = { query: "", source: "all", problems: false };
+const COLLAPSED_KEY = "asm.collapsed";
+
+function loadCollapsed(): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(COLLAPSED_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const out: Record<string, boolean> = {};
+    for (const [key, val] of Object.entries(parsed)) {
+      if (val === true) out[key] = true;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveCollapsed(next: Record<string, boolean>) {
+  try {
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+}
 
 export const useStore = create<Store>((set, get) => ({
   ready: false,
@@ -96,12 +129,14 @@ export const useStore = create<Store>((set, get) => ({
   repos: null,
   version: 0,
   route: { page: "library" },
+  lastRoute: { page: "library" },
   selection: null,
   filters: EMPTY_FILTERS,
-  collapsed: {},
+  collapsed: loadCollapsed(),
   showBuiltin: localStorage.getItem("asm.showBuiltin") === "1",
   hideLinked: localStorage.getItem("asm.hideLinked") !== "0",
   libraryOpen: localStorage.getItem("asm.libraryOpen") !== "0",
+  pluginsOpen: localStorage.getItem("asm.pluginsOpen") !== "0",
   toasts: [],
   dialog: null,
 
@@ -138,20 +173,45 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   go(route) {
+    const prev = get().route;
+    const lastRoute = route.page === "settings" && prev.page !== "settings" ? prev : get().lastRoute;
     // 项目页没有 Agent 二级目录，进入时把来源筛选归位，避免带着上一页的选择。
-    set({ route, selection: null, filters: { ...get().filters, query: "", ...(route.page === "project" ? { source: "all" } : {}) } });
+    set({
+      route,
+      lastRoute,
+      selection: null,
+      filters: { ...get().filters, query: "", ...(route.page === "project" ? { source: "all" } : {}) },
+    });
     if (route.page === "project") void get().loadProject(route.workspace).catch((error) => get().toast("error", describe(get().lang, error)));
     if (route.page === "discover") void get().loadRepos().catch((error) => get().toast("error", describe(get().lang, error)));
   },
 
+  leaveSettings() {
+    const target = get().lastRoute;
+    get().go(target.page === "settings" ? { page: "library" } : target);
+  },
+
   select: (selection) => set({ selection }),
   setFilters: (patch) => set((state) => ({ filters: { ...state.filters, ...patch } })),
-  toggleCollapsed: (key) => set((state) => ({ collapsed: { ...state.collapsed, [key]: !state.collapsed[key] } })),
+  toggleCollapsed: (key) =>
+    set((state) => {
+      const next = { ...state.collapsed };
+      if (next[key]) delete next[key];
+      else next[key] = true;
+      saveCollapsed(next);
+      return { collapsed: next };
+    }),
 
   toggleLibraryOpen() {
     const next = !get().libraryOpen;
     localStorage.setItem("asm.libraryOpen", next ? "1" : "0");
     set({ libraryOpen: next });
+  },
+
+  togglePluginsOpen() {
+    const next = !get().pluginsOpen;
+    localStorage.setItem("asm.pluginsOpen", next ? "1" : "0");
+    set({ pluginsOpen: next });
   },
 
   openSource(source) {
@@ -205,10 +265,10 @@ export function describe(lang: Lang, error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** 组件里取翻译函数：语言变化时重新渲染。 */
+/** 组件里取翻译函数：仅在语言变化时更新引用，避免触发 useEffect/useCallback 重复执行。 */
 export function useT() {
   const lang = useStore((state) => state.lang);
-  return (key: string, params?: Params) => translate(lang, key, params);
+  return useCallback((key: string, params?: Params) => translate(lang, key, params), [lang]);
 }
 
 /**

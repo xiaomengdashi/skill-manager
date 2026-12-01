@@ -55,38 +55,40 @@ export function TrashPage() {
         </div>
       </header>
       <div className="scroll-page">
-        {items.length === 0 ? (
-          <EmptyState title={t("trash.emptyTitle")}>{t("trash.emptyHint")}</EmptyState>
-        ) : (
-          <ul className="trash-list">
-            {items.map((item) => {
-              const target = workspaceOf(item);
-              const blocked = target.needed && !target.workspace;
-              return (
-                <li key={item.id} className="trash-row">
-                  {item.root ? <AgentTile rootKey={item.root.key} label={rootLabel(lang, item.root)} /> : <span className="tile">?</span>}
-                  <div className="trash-main">
-                    <div className="trash-name">{item.name}</div>
-                    <div className="trash-meta">
-                      {item.root && <Badge>{item.root.projectName ? `${item.root.projectName}` : rootLabel(lang, item.root)}</Badge>}
-                      <span>{t("trash.deletedAt", { time: formatDate(lang, item.deletedAt) })}</span>
+        <div className="settings-page-body">
+          {items.length === 0 ? (
+            <EmptyState title={t("trash.emptyTitle")}>{t("trash.emptyHint")}</EmptyState>
+          ) : (
+            <ul className="trash-list">
+              {items.map((item) => {
+                const target = workspaceOf(item);
+                const blocked = target.needed && !target.workspace;
+                return (
+                  <li key={item.id} className="trash-row">
+                    {item.root ? <AgentTile rootKey={item.root.key} label={rootLabel(lang, item.root)} /> : <span className="tile">?</span>}
+                    <div className="trash-main">
+                      <div className="trash-name">{item.name}</div>
+                      <div className="trash-meta">
+                        {item.root && <Badge>{item.root.projectName ? `${item.root.projectName}` : rootLabel(lang, item.root)}</Badge>}
+                        <span>{t("trash.deletedAt", { time: formatDate(lang, item.deletedAt) })}</span>
+                      </div>
                     </div>
-                  </div>
-                  <Tip label={blocked ? t("trash.workspaceGone") : t("trash.restoreHint")}>
-                    <span>
-                      <Button size="sm" icon={<RotateCcw size={14} />} disabled={blocked} onClick={() => restore(item)}>
-                        {t("action.restore")}
-                      </Button>
-                    </span>
-                  </Tip>
-                  <Button size="sm" variant="ghost" className="btn-danger" onClick={() => setPurging(item)}>
-                    {t("trash.purge")}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                    <Tip label={blocked ? t("trash.workspaceGone") : t("trash.restoreHint")}>
+                      <span>
+                        <Button size="sm" icon={<RotateCcw size={14} />} disabled={blocked} onClick={() => restore(item)}>
+                          {t("action.restore")}
+                        </Button>
+                      </span>
+                    </Tip>
+                    <Button size="sm" variant="ghost" className="btn-danger" onClick={() => setPurging(item)}>
+                      {t("trash.purge")}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
       <ConfirmDialog
         open={purging !== null}

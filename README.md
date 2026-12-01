@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" alt="Agent Skills Manager logo" width="88" height="88">
+
 # Agent Skills Manager
 
 **One desktop library for the Skills of every AI coding agent on your machine.**
@@ -75,7 +77,7 @@ Categories, registered projects, the trash, update backups and logs are stored i
 | OpenClaw | `~/.openclaw/skills`, `~/.clawdbot/skills` | — |
 | Pi, Grok Build, CC Switch | `~/.pi/agent/skills`, `~/.grok/skills`, `~/.cc-switch/skills` | — |
 
-The skills bundled with ZCode, Codex and MiniMax Code (built-in and from plugins) are mirrored as read-only sources. The built-in ones are hidden until you turn them on in Settings. Any other folder can be added from Settings as a custom source.
+Skills from plugins that are installed and enabled in ZCode, Claude Code, Codex, Grok Build, Pi, OpenClaw, Antigravity and MiniMax Code are mirrored as read-only sources, using each app's own install records. Built-in skills stay hidden until you turn them on in Settings. Any other folder can be added from Settings as a custom source.
 
 ## Architecture
 

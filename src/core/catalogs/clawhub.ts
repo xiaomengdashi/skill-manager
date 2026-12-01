@@ -1,3 +1,5 @@
+import { CLAWHUB_LIST_PAGE_SIZE, CLAWHUB_SEARCH_MAX } from "../../shared/catalog";
+
 export type ClawHubListOptions = { limit?: unknown; cursor?: unknown; sort?: unknown };
 export type ClawHubStats = { downloads?: number; installs?: number; stars?: number };
 export type ClawHubItem = { ownerHandle: string; slug: string; displayName: string; summary: string; stats?: ClawHubStats };
@@ -42,7 +44,7 @@ function skillItem(value: unknown): ClawHubItem | undefined {
 export async function searchClawHub(query: string, options: ClawHubSearchOptions = {}, fetchImpl: typeof fetch = fetch): Promise<ClawHubSearchResponse> {
   const normalized = typeof query === "string" ? query.trim() : "";
   if (!normalized || normalized.length > 100 || !record(options)) throw catalogError("目录搜索参数无效", 400, "error.catalog.query");
-  const limit = requestLimit(options.limit, 100);
+  const limit = requestLimit(options.limit, CLAWHUB_SEARCH_MAX);
   const url = new URL("https://clawhub.ai/api/v1/search");
   url.searchParams.set("q", normalized);
   url.searchParams.set("limit", String(limit));
@@ -119,7 +121,7 @@ function requestLimit(value: unknown, max: number) {
 /** 固定官方榜单端点；不接受调用方 URL。 */
 export async function listClawHub(options: ClawHubListOptions = {}, fetchImpl: typeof fetch = fetch): Promise<ClawHubPage> {
   if (!options || typeof options !== "object" || Array.isArray(options)) throw catalogError("目录查询参数无效", 400, "error.catalog.query");
-  const limit = requestLimit(options.limit, 10);
+  const limit = requestLimit(options.limit, CLAWHUB_LIST_PAGE_SIZE);
   const sort = options.sort === undefined ? "downloads" : options.sort;
   if (sort !== "downloads") throw catalogError("目录榜单排序无效", 400, "error.catalog.query");
   if (options.cursor !== undefined && (typeof options.cursor !== "string" || !options.cursor || options.cursor.length > 4096)) throw catalogError("目录分页标识无效", 400, "error.catalog.query");

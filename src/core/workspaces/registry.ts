@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { promises as fs } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import type { OperationError } from "../../shared/types";
-import { managerStatePath } from "../paths";
+import { comparisonPath, isProtectedSystemPath, isSameOrDescendant } from "../fs/path";
+import { homePath, managerHomePath, managerStatePath } from "../paths";
 import { invalidManagerStateWrite, normalizeWorkspaces, readManagerState, validManagerStateDocument, writeManagerState } from "../store";
 import { sameWorkspace } from "./index";
 
@@ -28,6 +29,23 @@ export async function addWorkspace(input: unknown): Promise<{ workspaces: string
   const path = resolve(input.trim());
   const info = await fs.stat(path).catch(() => null);
   if (!info || !info.isDirectory()) return invalidPath(path);
+  const [candidate, homeReal, managerHome] = await Promise.all([
+    comparisonPath(path),
+    comparisonPath(homePath()),
+    comparisonPath(managerHomePath()),
+  ]);
+  if (
+    isProtectedSystemPath(candidate, homeReal) ||
+    isSameOrDescendant(managerHome, candidate) ||
+    isSameOrDescendant(candidate, managerHome)
+  ) {
+    return {
+      ok: false,
+      code: "error.workspace.protected",
+      error: `不能把系统目录、用户主目录或管理器数据目录添加为工作区: ${path}`,
+      params: { path },
+    };
+  }
   const ready = await readManagerState();
   if (!ready.writable) return invalidManagerStateWrite();
   const known = ready.state.workspaces;
