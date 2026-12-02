@@ -19,9 +19,9 @@
     "test": "vitest run",
     "test:e2e": "pnpm build && playwright test",
     "verify": "pnpm typecheck && pnpm test && pnpm build",
-    "dist:mac": "pnpm build && electron-builder --mac dmg --arm64",
-    "dist:win": "pnpm build && electron-builder --win nsis --x64",
-    "pack:mac": "pnpm build && electron-builder --mac dir --arm64",
+    "dist:mac": "pnpm build && install-electron && electron-builder --mac dmg --arm64 --publish never",
+    "dist:win": "pnpm build && install-electron && electron-builder --win nsis --x64 --publish never",
+    "pack:mac": "pnpm build && install-electron && electron-builder --mac dir --arm64 --publish never",
     "screenshots": "pnpm build && ASM_SCREENSHOTS=1 playwright test tests/e2e/screenshots.spec.ts",
     "test:e2e:packaged": "ASM_E2E_APP=\"release/mac-arm64/Agent Skills Manager.app/Contents/MacOS/Agent Skills Manager\" playwright test"
   },
