@@ -70,13 +70,14 @@ test("链接的技能默认不显示；在设置里打开后各来源各列一�
 test("侧栏「技能库」下按 Agent 二级目录切换，只看所选 Agent", async () => {
   const { page } = session;
   const library = page.locator(".nav-library");
-  const children = page.locator(".nav-children .nav-child");
+  // 侧栏里「插件」下面也有一组二级目录，这里只看「技能库」那一组
+  const children = page.getByRole("group", { name: /技能库|Library/ }).locator(".nav-child");
   // 每个有内容的 Agent 都在「技能库」下面各占一项，带 logo
   expect(await children.count()).toBeGreaterThanOrEqual(4);
   for (const name of [/公共 Agent|Shared Agent/, "Claude Code", "Codex", "Cursor"]) await expect(children.filter({ hasText: name }).first()).toBeVisible();
   // 没有技能的 Agent 不进侧栏：Gemini 的目录是空的；OpenCode 的目录里只有链接，默认隐藏后也算空
   for (const name of [/Gemini/, /OpenCode/]) await expect(children.filter({ hasText: name })).toHaveCount(0);
-  const logos = await page.locator(".nav-children .tile-logo img").evaluateAll((images) => (images as unknown as { complete: boolean; naturalWidth: number }[]).map((image) => image.complete && image.naturalWidth > 0));
+  const logos = await page.getByRole("group", { name: /技能库|Library/ }).locator(".tile-logo img").evaluateAll((images) => (images as unknown as { complete: boolean; naturalWidth: number }[]).map((image) => image.complete && image.naturalWidth > 0));
   expect(logos.length).toBeGreaterThanOrEqual(4);
   expect(logos.every(Boolean)).toBe(true);
   await expect(library.locator(".nav-button")).toHaveAttribute("aria-current", "page");
@@ -158,7 +159,7 @@ test("「有问题」筛选只留下诊断异常的技能", async () => {
 test("范围里没有有问题的技能时，「有问题」筛选不显示，也不会一直开着", async () => {
   const { page } = session;
   const chip = page.getByRole("button", { name: /有问题|Needs attention/ });
-  const agent = (name: string | RegExp) => page.locator(".nav-children .nav-child").filter({ hasText: name }).first().getByRole("button");
+  const agent = (name: string | RegExp) => page.getByRole("group", { name: /技能库|Library/ }).locator(".nav-child").filter({ hasText: name }).first().getByRole("button");
 
   await page.locator(".nav-library .nav-button").click();
   await expect(chip).toBeVisible();

@@ -13,7 +13,8 @@ afterEach(async () => {
   await sb.cleanup();
 });
 
-test("MiniMax 插件管理返回与 cc-switch 一致的已安装与可用列表", async () => {
+// 用无扩展名的 node 脚本伪装 CLI，Windows 无法直接执行，只在类 Unix 系统上验证。
+test.skipIf(process.platform === "win32")("MiniMax 插件管理返回与 cc-switch 一致的已安装与可用列表", async () => {
   const binDir = join(sb.home, ".minimax-code", "bin");
   await mkdir(binDir, { recursive: true });
   const list = {
@@ -82,7 +83,8 @@ test("Codex 区分内置与已安装插件，且开关直接原位更新 ~/.code
   ]);
 });
 
-test("Antigravity 插件管理读取 JSONC 清单、补充磁盘内置插件（如 swarm）并区分 builtin", async () => {
+// 用无扩展名的 node 脚本伪装 CLI，Windows 无法直接执行，只在类 Unix 系统上验证。
+test.skipIf(process.platform === "win32")("Antigravity 插件管理读取 JSONC 清单、补充磁盘内置插件（如 swarm）并区分 builtin", async () => {
   const binDir = join(sb.home, ".local", "bin");
   await mkdir(binDir, { recursive: true });
   const userDir = join(sb.home, ".gemini", "config", "plugins", "my-plugin");
@@ -362,7 +364,8 @@ test("Trae 插件遇到无图标或纯文字白底占位 SVG 时自动回退官�
   }
 });
 
-test("版本比较与插件更新检测仅在存在更新版本时标记 updateAvailable", async () => {
+// 用无扩展名的 node 脚本伪装 CLI，Windows 无法直接执行，只在类 Unix 系统上验证。
+test.skipIf(process.platform === "win32")("版本比较与插件更新检测仅在存在更新版本时标记 updateAvailable", async () => {
   expect(hasNewerVersion("1.0.0", "1.0.0")).toBe(false);
   expect(hasNewerVersion("1.2.0", "1.1.9")).toBe(false);
   expect(hasNewerVersion("1.0.0", "1.0.1")).toBe(true);
